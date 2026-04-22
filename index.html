@@ -1,502 +1,549 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>World Time</title>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>World Time v2</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@300;400&family=Share+Tech+Mono&display=swap" rel="stylesheet">
 <style>
-  @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@300;400&family=Share+Tech+Mono&display=swap');
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
 
-  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root{
+  --gold:#c9a84c;--gold-d:#c9a84c44;--gold-m:#c9a84c88;
+  --face:#080810;--c1:#111120;--c2:#0c0c1c;
+  --bg:#07070f;--txt:#e8e0f8;--mut:#7a6ea0;--dim:#4a4060;
+  --err:#e05555;--bdr:#c9a84c22;--bdrh:#c9a84c66;
+}
 
-  :root {
-    --gold: #c9a84c;
-    --gold-dim: #c9a84c44;
-    --gold-mid: #c9a84c88;
-    --face-bg: #080810;
-    --card-bg: #111120;
-    --card-bg2: #0c0c1c;
-    --page-bg: #07070f;
-    --text-main: #e8e0f8;
-    --text-muted: #7a6ea0;
-    --text-dim: #4a4060;
-    --danger: #e05555;
-    --border: #c9a84c22;
-    --border-hover: #c9a84c66;
-  }
+html,body{min-height:100vh;background:var(--bg);color:var(--txt);font-family:'Cinzel',Georgia,serif;}
 
-  html, body {
-    min-height: 100vh;
-    background: var(--page-bg);
-    color: var(--text-main);
-    font-family: 'Cinzel', Georgia, serif;
-  }
+body{
+  padding-bottom:70px;
+  background-image:
+    radial-gradient(ellipse at 18% 18%,#1a1040 0%,transparent 52%),
+    radial-gradient(ellipse at 82% 82%,#0a0a30 0%,transparent 52%);
+}
 
-  body {
-    padding: 2rem 1.5rem 3rem;
-    background-image:
-      radial-gradient(ellipse at 20% 20%, #1a1040 0%, transparent 50%),
-      radial-gradient(ellipse at 80% 80%, #0a0a30 0%, transparent 50%);
-  }
+/* ── HEADER ─────────────────────────────────────────────────────────── */
+#app-header{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:1.4rem 2rem 0.6rem;gap:1rem;flex-wrap:wrap;
+}
+#app-header h1{
+  font-size:clamp(1rem,2.4vw,1.7rem);font-weight:300;
+  letter-spacing:0.45em;color:var(--gold);text-transform:uppercase;white-space:nowrap;
+}
+#hctrls{display:flex;align-items:center;gap:0.7rem;flex-wrap:wrap;}
 
-  header {
-    text-align: center;
-    margin-bottom: 2.5rem;
-    user-select: none;
-  }
+#mode-tog{display:flex;border:1px solid var(--bdrh);border-radius:8px;overflow:hidden;}
+.mbtn{
+  background:none;border:none;border-right:1px solid var(--bdr);
+  padding:5px 14px;font-size:0.62rem;letter-spacing:0.1em;text-transform:uppercase;
+  color:var(--mut);cursor:pointer;font-family:'Cinzel',Georgia,serif;transition:all .2s;
+}
+.mbtn:last-child{border-right:none;}
+.mbtn.on{background:var(--gold);color:#07070f;}
+.mbtn:hover:not(.on){color:var(--gold);background:var(--gold-d);}
 
-  header h1 {
-    font-size: clamp(1.4rem, 3vw, 2.2rem);
-    font-weight: 300;
-    letter-spacing: 0.5em;
-    color: var(--gold);
-    text-transform: uppercase;
-  }
+#min-btn{
+  background:none;border:1px solid var(--bdr);color:var(--mut);
+  padding:5px 13px;border-radius:6px;cursor:pointer;font-size:0.64rem;
+  letter-spacing:0.1em;font-family:'Share Tech Mono',monospace;transition:all .2s;white-space:nowrap;
+}
+#min-btn:hover{border-color:var(--gold-m);color:var(--gold);}
 
-  header p {
-    margin-top: 0.5rem;
-    font-size: 0.65rem;
-    letter-spacing: 0.25em;
-    color: var(--text-dim);
-    font-family: 'Share Tech Mono', monospace;
-  }
+#count-bar{
+  text-align:center;font-family:'Share Tech Mono',monospace;
+  font-size:0.58rem;letter-spacing:0.18em;color:var(--dim);padding:0.4rem 0 1rem;
+}
 
-  #clock-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
-    gap: 1.25rem;
-    max-width: 1300px;
-    margin: 0 auto;
-  }
+/* ── GRID ─────────────────────────────────────────────────────────── */
+#app-main{padding:0 1.5rem 2rem;}
+#clock-grid{
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(205px,1fr));
+  gap:1.25rem;max-width:1320px;margin:0 auto;
+}
 
-  .clock-card {
-    background: linear-gradient(160deg, var(--card-bg) 0%, var(--card-bg2) 100%);
-    border: 1px solid var(--border);
-    border-radius: 16px;
-    padding: 1.25rem 1rem 1rem;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 0.6rem;
-    position: relative;
-    transition: border-color 0.25s, box-shadow 0.25s;
-    min-height: 280px;
-  }
+/* ── CARD ─────────────────────────────────────────────────────────── */
+.clock-card{
+  background:linear-gradient(160deg,var(--c1) 0%,var(--c2) 100%);
+  border:1px solid var(--bdr);border-radius:16px;
+  padding:1.25rem 1rem 1rem;
+  display:flex;flex-direction:column;align-items:center;gap:0.55rem;
+  position:relative;transition:border-color .25s,box-shadow .25s,opacity .18s;
+  cursor:grab;min-height:280px;
+}
+.clock-card:hover{border-color:var(--bdrh);box-shadow:0 0 24px #c9a84c0d;}
+.clock-card.dragging{opacity:.3;cursor:grabbing;border-color:var(--gold-m);}
+.clock-card.drop-over{
+  border-color:var(--gold);border-style:dashed;
+  box-shadow:0 0 32px #c9a84c28;
+  background:linear-gradient(160deg,#1c1c38 0%,#10102a 100%);
+}
 
-  .clock-card:hover {
-    border-color: var(--border-hover);
-    box-shadow: 0 0 24px #c9a84c0c;
-  }
+.dh{
+  position:absolute;top:10px;left:10px;color:var(--dim);
+  font-size:.85rem;cursor:grab;user-select:none;transition:color .2s;line-height:1;
+}
+.clock-card:hover .dh{color:var(--gold-m);}
 
-  .remove-btn {
-    position: absolute;
-    top: 10px; right: 10px;
-    background: none; border: none;
-    color: var(--text-dim);
-    font-size: 1.1rem;
-    line-height: 1;
-    cursor: pointer;
-    padding: 2px 6px;
-    border-radius: 4px;
-    transition: color 0.2s;
-    font-family: Arial, sans-serif;
-  }
+.rm-btn{
+  position:absolute;top:10px;right:10px;background:none;border:none;
+  color:var(--dim);font-size:1.1rem;line-height:1;cursor:pointer;
+  padding:2px 6px;border-radius:4px;transition:color .2s;font-family:Arial,sans-serif;
+}
+.rm-btn:hover{color:var(--err);}
 
-  .remove-btn:hover { color: var(--danger); }
+.clk-lbl{
+  font-size:0.68rem;letter-spacing:0.2em;color:var(--gold);text-transform:uppercase;
+  cursor:text;border-bottom:1px solid transparent;padding-bottom:2px;
+  transition:border-color .2s;max-width:172px;text-align:center;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.clk-lbl:hover{border-color:var(--gold-m);}
+.lbl-inp{
+  background:transparent;border:none;border-bottom:1px solid var(--gold);
+  color:var(--txt);font-size:0.68rem;letter-spacing:0.2em;text-align:center;
+  outline:none;width:172px;font-family:'Cinzel',Georgia,serif;
+  padding-bottom:2px;text-transform:uppercase;
+}
 
-  .clock-label {
-    font-size: 0.7rem;
-    letter-spacing: 0.2em;
-    color: var(--gold);
-    text-transform: uppercase;
-    cursor: text;
-    border-bottom: 1px solid transparent;
-    padding-bottom: 2px;
-    transition: border-color 0.2s;
-    max-width: 140px;
-    text-align: center;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
+.sep{width:30px;height:1px;background:linear-gradient(90deg,transparent,var(--gold-d),transparent);}
 
-  .clock-label:hover { border-color: var(--gold-mid); }
+.clk-svg svg{display:block;}
 
-  .label-input {
-    background: transparent;
-    border: none;
-    border-bottom: 1px solid var(--gold);
-    color: var(--text-main);
-    font-size: 0.7rem;
-    letter-spacing: 0.2em;
-    text-align: center;
-    outline: none;
-    width: 140px;
-    font-family: 'Cinzel', Georgia, serif;
-    padding-bottom: 2px;
-    text-transform: uppercase;
-  }
+/* ── DIGITAL BIG (digital mode) ─────────────────────────────────── */
+.digi-wrap{
+  flex:1;display:flex;flex-direction:column;align-items:center;
+  justify-content:center;gap:0.35rem;width:100%;padding:0.5rem 0;
+}
+.digi-main{
+  font-family:'Share Tech Mono',monospace;font-size:2.6rem;
+  color:var(--txt);letter-spacing:0.03em;display:flex;align-items:center;
+}
+.digi-colon{transition:opacity .12s;}
+.digi-sec{font-family:'Share Tech Mono',monospace;font-size:1rem;color:var(--gold);letter-spacing:0.1em;}
 
-  .digital-time {
-    font-family: 'Share Tech Mono', monospace;
-    font-size: 1.25rem;
-    color: var(--text-main);
-    letter-spacing: 0.08em;
-  }
+/* ── DIGITAL SMALL (both mode) ───────────────────────────────────── */
+.digi-sm{
+  font-family:'Share Tech Mono',monospace;font-size:1.2rem;
+  color:var(--txt);letter-spacing:0.06em;display:flex;align-items:center;
+}
+.digi-sm .digi-colon{transition:opacity .12s;}
 
-  .date-display {
-    font-family: 'Share Tech Mono', monospace;
-    font-size: 0.65rem;
-    color: var(--text-muted);
-    letter-spacing: 0.12em;
-  }
+.date-str{font-family:'Share Tech Mono',monospace;font-size:0.63rem;color:var(--mut);letter-spacing:0.12em;}
+.tz-off{font-family:'Share Tech Mono',monospace;font-size:0.58rem;color:var(--dim);letter-spacing:0.1em;}
 
-  .tz-select {
-    background: var(--face-bg);
-    border: 1px solid var(--border);
-    color: var(--text-muted);
-    font-size: 0.65rem;
-    border-radius: 6px;
-    padding: 4px 6px;
-    width: 100%;
-    cursor: pointer;
-    font-family: 'Share Tech Mono', monospace;
-    transition: border-color 0.2s;
-    appearance: none;
-    text-align: center;
-  }
+.tz-sel{
+  background:var(--face);border:1px solid var(--bdr);color:var(--mut);
+  font-size:0.64rem;border-radius:6px;padding:4px 6px;width:100%;
+  cursor:pointer;font-family:'Share Tech Mono',monospace;transition:border-color .2s;
+  appearance:none;text-align:center;
+}
+.tz-sel:hover,.tz-sel:focus{border-color:var(--gold-m);outline:none;color:var(--txt);}
 
-  .tz-select:hover, .tz-select:focus {
-    border-color: var(--gold-mid);
-    outline: none;
-    color: var(--text-main);
-  }
+/* ── ADD CARD ─────────────────────────────────────────────────────── */
+#add-card{
+  border:1px dashed var(--gold-d);border-radius:16px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  cursor:pointer;min-height:280px;color:var(--dim);gap:0.5rem;
+  transition:all .25s;user-select:none;
+}
+#add-card:hover{border-color:var(--gold-m);color:var(--gold-m);background:#c9a84c06;}
+#add-card.drop-ov{border-color:var(--gold);border-style:solid;color:var(--gold);}
+.plus{font-size:2.5rem;line-height:1;font-weight:100;}
+.add-lbl{font-size:0.63rem;letter-spacing:0.2em;}
 
-  #add-card {
-    border: 1px dashed var(--gold-dim);
-    border-radius: 16px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    min-height: 280px;
-    color: var(--text-dim);
-    gap: 0.5rem;
-    transition: all 0.25s;
-    user-select: none;
-  }
+/* ── BOTTOM BAR ───────────────────────────────────────────────────── */
+#btm-bar{
+  position:fixed;bottom:0;left:0;right:0;height:50px;
+  background:rgba(7,7,15,0.72);
+  backdrop-filter:blur(28px);-webkit-backdrop-filter:blur(28px);
+  border-top:1px solid rgba(201,168,76,0.16);
+  display:none;align-items:center;padding:0 1.25rem;gap:0.5rem;z-index:1000;
+}
+#btm-bar.vis{display:flex;}
 
-  #add-card:hover {
-    border-color: var(--gold-mid);
-    color: var(--gold-mid);
-    background: #c9a84c06;
-  }
+#btm-clks{flex:1;display:flex;align-items:center;gap:0.3rem;overflow:hidden;}
+.btm-item{
+  display:flex;align-items:center;gap:0.35rem;
+  padding:3px 10px;border:1px solid rgba(201,168,76,0.14);
+  border-radius:20px;white-space:nowrap;flex-shrink:0;
+}
+.btm-city{font-family:'Cinzel',serif;font-size:0.57rem;letter-spacing:0.12em;color:var(--gold);text-transform:uppercase;}
+.btm-time{font-family:'Share Tech Mono',monospace;font-size:0.74rem;color:var(--txt);}
 
-  #add-card .plus { font-size: 2.5rem; line-height: 1; font-weight: 100; }
-  #add-card .add-label { font-size: 0.65rem; letter-spacing: 0.2em; }
+#btm-sep{width:1px;height:22px;background:rgba(201,168,76,0.14);flex-shrink:0;margin:0 .2rem;}
+#btm-ctrls{display:flex;gap:0.45rem;flex-shrink:0;}
+.bar-btn{
+  background:none;border:1px solid rgba(201,168,76,0.18);color:var(--mut);
+  padding:4px 12px;border-radius:14px;font-size:0.59rem;letter-spacing:0.1em;
+  cursor:pointer;font-family:'Share Tech Mono',monospace;transition:all .2s;white-space:nowrap;
+}
+.bar-btn:hover{border-color:var(--gold-m);color:var(--gold);}
 
-  .divider {
-    width: 30px;
-    height: 1px;
-    background: linear-gradient(90deg, transparent, var(--gold-dim), transparent);
-    margin: 2px 0;
-  }
+/* ── FLOATING RESTORE ────────────────────────────────────────────── */
+#float-btn{
+  position:fixed;bottom:14px;right:18px;
+  background:rgba(7,7,15,0.9);border:1px solid rgba(201,168,76,0.38);color:var(--gold);
+  padding:8px 16px;border-radius:20px;font-size:0.61rem;letter-spacing:0.13em;
+  cursor:pointer;font-family:'Share Tech Mono',monospace;display:none;z-index:2000;transition:all .2s;
+}
+#float-btn:hover{border-color:var(--gold);background:rgba(7,7,15,1);}
+#float-btn.vis{display:block;}
 </style>
 </head>
 <body>
 
-<header>
+<header id="app-header">
   <h1>World Time</h1>
-  <p id="clock-count">3 of 10 clocks active</p>
+  <div id="hctrls">
+    <div id="mode-tog">
+      <button class="mbtn" data-mode="analog">Analog</button>
+      <button class="mbtn on" data-mode="both">Both</button>
+      <button class="mbtn" data-mode="digital">Digital</button>
+    </div>
+    <button id="min-btn">− Minimize</button>
+  </div>
 </header>
+<p id="count-bar">3 of 10 active &nbsp;·&nbsp; drag cards to reorder</p>
 
-<div id="clock-grid"></div>
+<main id="app-main">
+  <div id="clock-grid"></div>
+</main>
+
+<div id="btm-bar">
+  <div id="btm-clks"></div>
+  <div id="btm-sep"></div>
+  <div id="btm-ctrls">
+    <button class="bar-btn" id="restore-btn">↑ Restore</button>
+    <button class="bar-btn" id="hide-btn">— Hide</button>
+  </div>
+</div>
+
+<button id="float-btn">⊕ World Time</button>
 
 <script>
-const TIMEZONES = [
-  { label: "New York",      tz: "America/New_York" },
-  { label: "Los Angeles",   tz: "America/Los_Angeles" },
-  { label: "Chicago",       tz: "America/Chicago" },
-  { label: "Toronto",       tz: "America/Toronto" },
-  { label: "São Paulo",     tz: "America/Sao_Paulo" },
-  { label: "Buenos Aires",  tz: "America/Argentina/Buenos_Aires" },
-  { label: "Mexico City",   tz: "America/Mexico_City" },
-  { label: "London",        tz: "Europe/London" },
-  { label: "Paris",         tz: "Europe/Paris" },
-  { label: "Berlin",        tz: "Europe/Berlin" },
-  { label: "Amsterdam",     tz: "Europe/Amsterdam" },
-  { label: "Stockholm",     tz: "Europe/Stockholm" },
-  { label: "Rome",          tz: "Europe/Rome" },
-  { label: "Madrid",        tz: "Europe/Madrid" },
-  { label: "Moscow",        tz: "Europe/Moscow" },
-  { label: "Istanbul",      tz: "Europe/Istanbul" },
-  { label: "Cairo",         tz: "Africa/Cairo" },
-  { label: "Lagos",         tz: "Africa/Lagos" },
-  { label: "Johannesburg",  tz: "Africa/Johannesburg" },
-  { label: "Nairobi",       tz: "Africa/Nairobi" },
-  { label: "Dubai",         tz: "Asia/Dubai" },
-  { label: "Riyadh",        tz: "Asia/Riyadh" },
-  { label: "Mumbai",        tz: "Asia/Kolkata" },
-  { label: "Dhaka",         tz: "Asia/Dhaka" },
-  { label: "Bangkok",       tz: "Asia/Bangkok" },
-  { label: "Singapore",     tz: "Asia/Singapore" },
-  { label: "Hong Kong",     tz: "Asia/Hong_Kong" },
-  { label: "Shanghai",      tz: "Asia/Shanghai" },
-  { label: "Seoul",         tz: "Asia/Seoul" },
-  { label: "Tokyo",         tz: "Asia/Tokyo" },
-  { label: "Sydney",        tz: "Australia/Sydney" },
-  { label: "Melbourne",     tz: "Australia/Melbourne" },
-  { label: "Auckland",      tz: "Pacific/Auckland" },
-  { label: "Honolulu",      tz: "Pacific/Honolulu" },
-  { label: "UTC",           tz: "UTC" },
+// ── TIMEZONE DATA ──────────────────────────────────────────────────────────────
+const TZS=[
+  {l:"New York",     z:"America/New_York"},
+  {l:"Los Angeles",  z:"America/Los_Angeles"},
+  {l:"Chicago",      z:"America/Chicago"},
+  {l:"Toronto",      z:"America/Toronto"},
+  {l:"São Paulo",    z:"America/Sao_Paulo"},
+  {l:"Buenos Aires", z:"America/Argentina/Buenos_Aires"},
+  {l:"Mexico City",  z:"America/Mexico_City"},
+  {l:"London",       z:"Europe/London"},
+  {l:"Paris",        z:"Europe/Paris"},
+  {l:"Berlin",       z:"Europe/Berlin"},
+  {l:"Amsterdam",    z:"Europe/Amsterdam"},
+  {l:"Stockholm",    z:"Europe/Stockholm"},
+  {l:"Rome",         z:"Europe/Rome"},
+  {l:"Madrid",       z:"Europe/Madrid"},
+  {l:"Moscow",       z:"Europe/Moscow"},
+  {l:"Istanbul",     z:"Europe/Istanbul"},
+  {l:"Cairo",        z:"Africa/Cairo"},
+  {l:"Lagos",        z:"Africa/Lagos"},
+  {l:"Johannesburg", z:"Africa/Johannesburg"},
+  {l:"Nairobi",      z:"Africa/Nairobi"},
+  {l:"Dubai",        z:"Asia/Dubai"},
+  {l:"Riyadh",       z:"Asia/Riyadh"},
+  {l:"Mumbai",       z:"Asia/Kolkata"},
+  {l:"Dhaka",        z:"Asia/Dhaka"},
+  {l:"Bangkok",      z:"Asia/Bangkok"},
+  {l:"Singapore",    z:"Asia/Singapore"},
+  {l:"Hong Kong",    z:"Asia/Hong_Kong"},
+  {l:"Shanghai",     z:"Asia/Shanghai"},
+  {l:"Seoul",        z:"Asia/Seoul"},
+  {l:"Tokyo",        z:"Asia/Tokyo"},
+  {l:"Sydney",       z:"Australia/Sydney"},
+  {l:"Melbourne",    z:"Australia/Melbourne"},
+  {l:"Auckland",     z:"Pacific/Auckland"},
+  {l:"Honolulu",     z:"Pacific/Honolulu"},
+  {l:"UTC",          z:"UTC"},
 ];
 
-let clocks = [
-  { id: 1, tz: "America/New_York", label: "New York" },
-  { id: 2, tz: "Europe/London",    label: "London" },
-  { id: 3, tz: "Asia/Tokyo",       label: "Tokyo" },
+// ── STATE ──────────────────────────────────────────────────────────────────────
+let clocks=[
+  {id:1,tz:"America/New_York",label:"New York"},
+  {id:2,tz:"Europe/London",   label:"London"},
+  {id:3,tz:"Asia/Tokyo",      label:"Tokyo"},
 ];
-let nextId = 4;
-let animationId = null;
+let nid=4, mode='both', uiState='expanded', dragged=null;
 
-function getTimeInZone(tz) {
-  try {
-    const now = new Date();
-    const parts = new Intl.DateTimeFormat('en-US', {
-      timeZone: tz, hour: 'numeric', minute: 'numeric',
-      second: 'numeric', hour12: false,
-    }).formatToParts(now);
-    const get = t => parseInt(parts.find(p => p.type === t)?.value || '0');
-    let h = get('hour') % 12;
-    const m = get('minute'), s = get('second');
-    return { h, m, s };
-  } catch(e) {
-    return { h: 0, m: 0, s: 0 };
+// ── TIME UTILS ────────────────────────────────────────────────────────────────
+function hms12(tz){
+  try{
+    const p=new Intl.DateTimeFormat('en-US',{timeZone:tz,hour:'numeric',minute:'numeric',second:'numeric',hour12:false}).formatToParts(new Date());
+    const g=t=>parseInt(p.find(x=>x.type===t)?.value||'0');
+    return{h12:g('hour')%12,m:g('minute'),s:g('second')};
+  }catch(e){return{h12:0,m:0,s:0};}
+}
+
+function digi(tz){
+  try{
+    const p=new Intl.DateTimeFormat('en-US',{timeZone:tz,hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}).formatToParts(new Date());
+    return{h:p.find(x=>x.type==='hour')?.value||'00',m:p.find(x=>x.type==='minute')?.value||'00',s:p.find(x=>x.type==='second')?.value||'00'};
+  }catch(e){return{h:'--',m:'--',s:'--'};}
+}
+
+function dateStr(tz){
+  try{return new Intl.DateTimeFormat('en-US',{timeZone:tz,weekday:'short',month:'short',day:'numeric'}).format(new Date());}
+  catch(e){return'---';}
+}
+
+function tzOff(tz){
+  try{return new Intl.DateTimeFormat('en-US',{timeZone:tz,timeZoneName:'shortOffset'}).formatToParts(new Date()).find(p=>p.type==='timeZoneName')?.value||'';}
+  catch(e){return'';}
+}
+
+function tzOpts(sel){
+  return TZS.map(t=>`<option value="${t.z}"${t.z===sel?' selected':''}>${t.l} · ${t.z}</option>`).join('');
+}
+
+// ── SVG ANALOG CLOCK ──────────────────────────────────────────────────────────
+function mkSVG(sz,tz){
+  const cx=sz/2,cy=sz/2,r=sz/2-5;
+  const{h12,m,s}=hms12(tz);
+  const secD=s*6,minD=m*6+s*.1,hrD=h12*30+m*.5;
+  const pt=(d,l)=>{const a=(d-90)*Math.PI/180;return[cx+Math.cos(a)*l,cy+Math.sin(a)*l];};
+  const[hx,hy]=pt(hrD,r*.52),[mx,my]=pt(minD,r*.75),[sx,sy]=pt(secD,r*.83);
+  let marks='';
+  for(let i=0;i<60;i++){
+    const a=(i*6-90)*Math.PI/180,maj=i%5===0;
+    const inn=maj?r-13:r-7;
+    const x1=cx+Math.cos(a)*(r-2),y1=cy+Math.sin(a)*(r-2);
+    const x2=cx+Math.cos(a)*inn, y2=cy+Math.sin(a)*inn;
+    marks+=`<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${maj?'#c9a84c':'#3a3460'}" stroke-width="${maj?2:.8}" stroke-linecap="round"/>`;
   }
-}
-
-function buildSVG(size, tz) {
-  const cx = size / 2, cy = size / 2, r = size / 2 - 5;
-  const { h, m, s } = getTimeInZone(tz);
-  const secDeg  = s * 6;
-  const minDeg  = m * 6 + s * 0.1;
-  const hourDeg = h * 30 + m * 0.5;
-
-  function pos(deg, len) {
-    const rad = (deg - 90) * Math.PI / 180;
-    return [cx + Math.cos(rad) * len, cy + Math.sin(rad) * len];
-  }
-
-  const [hx, hy] = pos(hourDeg, r * 0.52);
-  const [mx, my] = pos(minDeg,  r * 0.75);
-  const [sx, sy] = pos(secDeg,  r * 0.82);
-
-  let markers = '';
-  for (let i = 0; i < 60; i++) {
-    const ang = (i * 6 - 90) * Math.PI / 180;
-    const major = i % 5 === 0;
-    const inner = major ? r - 13 : r - 7;
-    const outer = r - 2;
-    const sw = major ? 2 : 0.8;
-    const col = major ? '#c9a84c' : '#3a3460';
-    const x1 = cx + Math.cos(ang) * outer;
-    const y1 = cy + Math.sin(ang) * outer;
-    const x2 = cx + Math.cos(ang) * inner;
-    const y2 = cy + Math.sin(ang) * inner;
-    markers += `<line x1="${x1.toFixed(2)}" y1="${y1.toFixed(2)}" x2="${x2.toFixed(2)}" y2="${y2.toFixed(2)}" stroke="${col}" stroke-width="${sw}" stroke-linecap="round"/>`;
-  }
-
-  // 12 hour numerals — small ones
-  let nums = '';
-  const numPos = [12,3,6,9];
-  for (const n of numPos) {
-    const ang = ((n / 12) * 360 - 90) * Math.PI / 180;
-    const dist = r - 22;
-    const nx = cx + Math.cos(ang) * dist;
-    const ny = cy + Math.sin(ang) * dist;
-    nums += `<text x="${nx.toFixed(2)}" y="${ny.toFixed(2)}" text-anchor="middle" dominant-baseline="central" font-size="9" font-family="Cinzel,Georgia,serif" fill="#c9a84c88">${n}</text>`;
-  }
-
-  return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" xmlns="http://www.w3.org/2000/svg">
-    <defs>
-      <radialGradient id="face${tz.replace(/\//g,'_')}" cx="40%" cy="35%" r="65%">
-        <stop offset="0%" stop-color="#14142a"/>
-        <stop offset="100%" stop-color="#07070f"/>
-      </radialGradient>
-    </defs>
-    <circle cx="${cx}" cy="${cy}" r="${r+4}" fill="#0a0a18" stroke="#c9a84c" stroke-width="1.5"/>
-    <circle cx="${cx}" cy="${cy}" r="${r}" fill="url(#face${tz.replace(/\//g,'_')})"/>
-    ${markers}
-    ${nums}
-    <line x1="${cx}" y1="${cy}" x2="${hx.toFixed(2)}" y2="${hy.toFixed(2)}" stroke="#e8e0f8" stroke-width="3.5" stroke-linecap="round"/>
-    <line x1="${cx}" y1="${cy}" x2="${mx.toFixed(2)}" y2="${my.toFixed(2)}" stroke="#c0b8e0" stroke-width="2.5" stroke-linecap="round"/>
-    <line x1="${cx}" y1="${cy}" x2="${sx.toFixed(2)}" y2="${sy.toFixed(2)}" stroke="#c9a84c" stroke-width="1.2" stroke-linecap="round"/>
-    <circle cx="${cx}" cy="${cy}" r="5" fill="#c9a84c"/>
-    <circle cx="${cx}" cy="${cy}" r="2.5" fill="#0d0d1a"/>
-  </svg>`;
-}
-
-function getDigital(tz) {
-  try {
-    return new Intl.DateTimeFormat('en-US', {
-      timeZone: tz, hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false,
-    }).format(new Date());
-  } catch(e) { return '--:--:--'; }
-}
-
-function getDate(tz) {
-  try {
-    return new Intl.DateTimeFormat('en-US', {
-      timeZone: tz, weekday: 'short', month: 'short', day: 'numeric',
-    }).format(new Date());
-  } catch(e) { return '---'; }
-}
-
-function tzOptions(selected) {
-  return TIMEZONES.map(t =>
-    `<option value="${t.tz}" ${t.tz === selected ? 'selected' : ''}>${t.label} · ${t.tz}</option>`
-  ).join('');
-}
-
-function renderGrid() {
-  const grid = document.getElementById('clock-grid');
-  const existing = {};
-  grid.querySelectorAll('.clock-card').forEach(el => {
-    existing[el.dataset.id] = el;
+  let nums='';
+  [12,3,6,9].forEach(n=>{
+    const a=((n/12)*360-90)*Math.PI/180,dist=r-22;
+    const nx=cx+Math.cos(a)*dist,ny=cy+Math.sin(a)*dist;
+    nums+=`<text x="${nx.toFixed(1)}" y="${ny.toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-size="9" font-family="Cinzel,Georgia,serif" fill="#c9a84c88">${n}</text>`;
   });
+  const uid=tz.replace(/[^a-z0-9]/gi,'_');
+  return`<svg width="${sz}" height="${sz}" viewBox="0 0 ${sz} ${sz}" xmlns="http://www.w3.org/2000/svg">
+<defs><radialGradient id="fg${uid}" cx="40%" cy="35%" r="65%"><stop offset="0%" stop-color="#14142a"/><stop offset="100%" stop-color="#07070f"/></radialGradient></defs>
+<circle cx="${cx}" cy="${cy}" r="${r+4}" fill="#0a0a18" stroke="#c9a84c" stroke-width="1.5"/>
+<circle cx="${cx}" cy="${cy}" r="${r}" fill="url(#fg${uid})"/>
+${marks}${nums}
+<line x1="${cx}" y1="${cy}" x2="${hx.toFixed(1)}" y2="${hy.toFixed(1)}" stroke="#e8e0f8" stroke-width="3.5" stroke-linecap="round"/>
+<line x1="${cx}" y1="${cy}" x2="${mx.toFixed(1)}" y2="${my.toFixed(1)}" stroke="#c0b8e0" stroke-width="2.5" stroke-linecap="round"/>
+<line x1="${cx}" y1="${cy}" x2="${sx.toFixed(1)}" y2="${sy.toFixed(1)}" stroke="#c9a84c" stroke-width="1.2" stroke-linecap="round"/>
+<circle cx="${cx}" cy="${cy}" r="5" fill="#c9a84c"/><circle cx="${cx}" cy="${cy}" r="2.5" fill="#0d0d1a"/>
+</svg>`;
+}
 
-  // Remove cards no longer in clocks
-  Object.keys(existing).forEach(id => {
-    if (!clocks.find(c => c.id == id)) existing[id].remove();
-  });
+// ── RENDER GRID ───────────────────────────────────────────────────────────────
+function renderGrid(){
+  const grid=document.getElementById('clock-grid');
+  grid.innerHTML='';
+  const sz=mode==='both'?120:148;
+  const blink=new Date().getSeconds()%2===0?'1':'0.2';
 
-  // Add or update cards
-  clocks.forEach((clock, idx) => {
-    let card = existing[clock.id];
-    if (!card) {
-      card = document.createElement('div');
-      card.className = 'clock-card';
-      card.dataset.id = clock.id;
+  clocks.forEach(c=>{
+    const card=document.createElement('div');
+    card.className='clock-card';
+    card.dataset.id=c.id;
+    card.draggable=true;
 
-      card.innerHTML = `
-        <button class="remove-btn" data-id="${clock.id}" title="Remove clock">×</button>
-        <div class="clock-label" data-id="${clock.id}" title="Click to rename">${clock.label}</div>
-        <div class="divider"></div>
-        <div class="clock-svg"></div>
-        <div class="digital-time"></div>
-        <div class="date-display"></div>
-        <select class="tz-select" data-id="${clock.id}">${tzOptions(clock.tz)}</select>
-      `;
+    let body='';
 
-      // Events
-      card.querySelector('.remove-btn').addEventListener('click', () => removeClock(clock.id));
-      card.querySelector('.clock-label').addEventListener('click', function() { startEditLabel(clock.id, this); });
-      card.querySelector('.tz-select').addEventListener('change', function() { updateTz(clock.id, this.value); });
-
-      // Insert before add card
-      const addCard = document.getElementById('add-card');
-      if (addCard) grid.insertBefore(card, addCard);
-      else grid.appendChild(card);
+    if(mode==='analog'||mode==='both'){
+      body+=`<div class="clk-svg">${mkSVG(sz,c.tz)}</div>`;
+    }
+    if(mode==='both'){
+      const{h,m,s}=digi(c.tz);
+      body+=`<div class="digi-sm">
+        <span class="d-h">${h}</span><span class="digi-colon" style="opacity:${blink}">:</span><span class="d-m">${m}</span><span class="digi-colon" style="opacity:${blink}">:</span><span class="d-s">${s}</span>
+      </div>`;
+      body+=`<div class="date-str">${dateStr(c.tz)}</div>`;
+    }
+    if(mode==='digital'){
+      const{h,m,s}=digi(c.tz);
+      body+=`<div class="digi-wrap">
+        <div class="digi-main"><span class="d-h">${h}</span><span class="digi-colon" style="opacity:${blink}">:</span><span class="d-m">${m}</span></div>
+        <div class="digi-sec">: <span class="d-s">${s}</span></div>
+        <div class="date-str">${dateStr(c.tz)}</div>
+        <div class="tz-off">${tzOff(c.tz)}</div>
+      </div>`;
+    }
+    if(mode==='analog'){
+      body+=`<div class="date-str">${dateStr(c.tz)}</div>`;
     }
 
-    // Update SVG
-    card.querySelector('.clock-svg').innerHTML = buildSVG(148, clock.tz);
-    card.querySelector('.digital-time').textContent = getDigital(clock.tz);
-    card.querySelector('.date-display').textContent = getDate(clock.tz);
+    card.innerHTML=`
+      <div class="dh" title="Drag to reorder">⠿</div>
+      ${clocks.length>1?'<button class="rm-btn">×</button>':''}
+      <div class="clk-lbl">${c.label}</div>
+      <div class="sep"></div>
+      ${body}
+      <select class="tz-sel">${tzOpts(c.tz)}</select>
+    `;
 
-    // Update label (if not editing)
-    const lbl = card.querySelector('.clock-label');
-    if (lbl) lbl.textContent = clock.label;
+    card.querySelector('.rm-btn')?.addEventListener('click',e=>{e.stopPropagation();rmClock(c.id);});
+    card.querySelector('.clk-lbl').addEventListener('click',function(){editLbl(c.id,this);});
+    card.querySelector('.tz-sel').addEventListener('change',function(){setTz(c.id,this.value);});
 
-    // Update remove btn visibility
-    const rmBtn = card.querySelector('.remove-btn');
-    if (rmBtn) rmBtn.style.display = clocks.length > 1 ? '' : 'none';
+    // ── DRAG & DROP
+    card.addEventListener('dragstart',e=>{
+      dragged=c.id;
+      e.dataTransfer.effectAllowed='move';
+      setTimeout(()=>card.classList.add('dragging'),0);
+    });
+    card.addEventListener('dragend',()=>{
+      card.classList.remove('dragging');
+      document.querySelectorAll('.drop-over').forEach(x=>x.classList.remove('drop-over'));
+      dragged=null;
+    });
+    card.addEventListener('dragover',e=>{
+      e.preventDefault();
+      if(c.id===dragged)return;
+      document.querySelectorAll('.drop-over').forEach(x=>x.classList.remove('drop-over'));
+      card.classList.add('drop-over');
+    });
+    card.addEventListener('dragleave',e=>{
+      if(!card.contains(e.relatedTarget))card.classList.remove('drop-over');
+    });
+    card.addEventListener('drop',e=>{
+      e.preventDefault();
+      card.classList.remove('drop-over');
+      if(!dragged||dragged===c.id)return;
+      const fi=clocks.findIndex(x=>x.id===dragged),ti=clocks.findIndex(x=>x.id===c.id);
+      if(fi!==-1&&ti!==-1){[clocks[fi],clocks[ti]]=[clocks[ti],clocks[fi]];renderGrid();}
+    });
+
+    grid.appendChild(card);
   });
 
-  // Add card
-  let addCard = document.getElementById('add-card');
-  if (clocks.length < 10) {
-    if (!addCard) {
-      addCard = document.createElement('div');
-      addCard.id = 'add-card';
-      addCard.innerHTML = `<span class="plus">+</span><span class="add-label">Add Clock</span>`;
-      addCard.addEventListener('click', addClock);
-      grid.appendChild(addCard);
-    }
-  } else {
-    if (addCard) addCard.remove();
+  // ── ADD CARD
+  if(clocks.length<10){
+    const ac=document.createElement('div');
+    ac.id='add-card';
+    ac.innerHTML='<span class="plus">+</span><span class="add-lbl">Add Clock</span>';
+    ac.addEventListener('click',addClock);
+    ac.addEventListener('dragover',e=>{e.preventDefault();ac.classList.add('drop-ov');});
+    ac.addEventListener('dragleave',()=>ac.classList.remove('drop-ov'));
+    ac.addEventListener('drop',e=>{
+      e.preventDefault();ac.classList.remove('drop-ov');
+      if(!dragged)return;
+      const fi=clocks.findIndex(x=>x.id===dragged);
+      if(fi!==-1){const[it]=clocks.splice(fi,1);clocks.push(it);renderGrid();}
+    });
+    grid.appendChild(ac);
   }
 
-  // Update count
-  document.getElementById('clock-count').textContent = `${clocks.length} of 10 clocks active`;
+  document.getElementById('count-bar').textContent=`${clocks.length} of 10 active \u00B7 drag cards to reorder`;
 }
 
-function startEditLabel(id, el) {
-  const clock = clocks.find(c => c.id === id);
-  if (!clock) return;
-  const input = document.createElement('input');
-  input.className = 'label-input';
-  input.value = clock.label;
-  el.replaceWith(input);
-  input.focus();
-  input.select();
+// ── TICK (updates content in place each second) ───────────────────────────────
+function tick(){
+  const sz=mode==='both'?120:148;
+  const blink=new Date().getSeconds()%2===0?'1':'0.2';
 
-  const finish = () => {
-    const val = input.value.trim() || clock.label;
-    clock.label = val;
-    const lbl = document.createElement('div');
-    lbl.className = 'clock-label';
-    lbl.dataset.id = id;
-    lbl.title = 'Click to rename';
-    lbl.textContent = val;
-    lbl.addEventListener('click', function() { startEditLabel(id, this); });
-    input.replaceWith(lbl);
+  clocks.forEach(c=>{
+    const card=document.querySelector(`.clock-card[data-id="${c.id}"]`);
+    if(!card)return;
+
+    if(mode==='analog'||mode==='both'){
+      const sv=card.querySelector('.clk-svg');
+      if(sv)sv.innerHTML=mkSVG(sz,c.tz);
+    }
+    if(mode==='both'||mode==='digital'){
+      const{h,m,s}=digi(c.tz);
+      const dh=card.querySelector('.d-h'),dm=card.querySelector('.d-m'),ds=card.querySelector('.d-s');
+      if(dh)dh.textContent=h;
+      if(dm)dm.textContent=m;
+      if(ds)ds.textContent=s;
+      card.querySelectorAll('.digi-colon').forEach(el=>el.style.opacity=blink);
+    }
+    const dateEl=card.querySelector('.date-str');
+    if(dateEl)dateEl.textContent=dateStr(c.tz);
+  });
+
+  if(uiState==='minimized')updateBar();
+  setTimeout(tick,1000);
+}
+
+function updateBar(){
+  document.getElementById('btm-clks').innerHTML=clocks.map(c=>{
+    const{h,m}=digi(c.tz);
+    return`<div class="btm-item"><span class="btm-city">${c.label}</span><span class="btm-time">${h}:${m}</span></div>`;
+  }).join('');
+}
+
+// ── ACTIONS ───────────────────────────────────────────────────────────────────
+function addClock(){
+  if(clocks.length>=10)return;
+  const used=new Set(clocks.map(c=>c.tz));
+  const fresh=TZS.find(t=>!used.has(t.z))||TZS[0];
+  clocks.push({id:nid++,tz:fresh.z,label:fresh.l});
+  renderGrid();
+}
+
+function rmClock(id){
+  if(clocks.length<=1)return;
+  clocks=clocks.filter(c=>c.id!==id);
+  renderGrid();
+}
+
+function setTz(id,tz){
+  const c=clocks.find(x=>x.id===id);if(!c)return;
+  const found=TZS.find(t=>t.z===tz);
+  c.tz=tz;c.label=found?found.l:tz;
+  renderGrid();
+}
+
+function editLbl(id,el){
+  const c=clocks.find(x=>x.id===id);if(!c)return;
+  const inp=document.createElement('input');
+  inp.className='lbl-inp';inp.value=c.label;
+  el.replaceWith(inp);inp.focus();inp.select();
+  const done=()=>{
+    const v=inp.value.trim()||c.label;c.label=v;
+    const d=document.createElement('div');
+    d.className='clk-lbl';d.title='Click to rename';d.textContent=v;
+    d.addEventListener('click',function(){editLbl(id,this);});
+    inp.replaceWith(d);
   };
-
-  input.addEventListener('blur', finish);
-  input.addEventListener('keydown', e => { if (e.key === 'Enter') input.blur(); if (e.key === 'Escape') { input.value = clock.label; input.blur(); } });
+  inp.addEventListener('blur',done);
+  inp.addEventListener('keydown',e=>{if(e.key==='Enter')inp.blur();if(e.key==='Escape'){inp.value=c.label;inp.blur();}});
 }
 
-function addClock() {
-  if (clocks.length >= 10) return;
-  const usedTz = new Set(clocks.map(c => c.tz));
-  const fresh = TIMEZONES.find(t => !usedTz.has(t.tz)) || TIMEZONES[0];
-  clocks.push({ id: nextId++, tz: fresh.tz, label: fresh.label });
-  renderGrid();
+// ── UI STATE ──────────────────────────────────────────────────────────────────
+function setUI(state){
+  uiState=state;
+  const hdr=document.getElementById('app-header');
+  const main=document.getElementById('app-main');
+  const cb=document.getElementById('count-bar');
+  const bar=document.getElementById('btm-bar');
+  const fb=document.getElementById('float-btn');
+
+  hdr.style.display=state==='expanded'?'':'none';
+  main.style.display=state==='expanded'?'':'none';
+  cb.style.display=state==='expanded'?'':'none';
+  bar.classList.toggle('vis',state==='minimized');
+  fb.classList.toggle('vis',state==='hidden');
+
+  if(state==='minimized')updateBar();
 }
 
-function removeClock(id) {
-  if (clocks.length <= 1) return;
-  clocks = clocks.filter(c => c.id !== id);
-  const card = document.querySelector(`.clock-card[data-id="${id}"]`);
-  if (card) card.remove();
-  renderGrid();
-}
-
-function updateTz(id, tz) {
-  const clock = clocks.find(c => c.id === id);
-  if (!clock) return;
-  const found = TIMEZONES.find(t => t.tz === tz);
-  clock.tz = tz;
-  clock.label = found ? found.label : tz;
-}
-
-function tick() {
-  clocks.forEach(clock => {
-    const card = document.querySelector(`.clock-card[data-id="${clock.id}"]`);
-    if (!card) return;
-    const svgEl = card.querySelector('.clock-svg');
-    const digitalEl = card.querySelector('.digital-time');
-    const dateEl = card.querySelector('.date-display');
-    if (svgEl) svgEl.innerHTML = buildSVG(148, clock.tz);
-    if (digitalEl) digitalEl.textContent = getDigital(clock.tz);
-    if (dateEl) dateEl.textContent = getDate(clock.tz);
+// ── WIRE UP ───────────────────────────────────────────────────────────────────
+document.querySelectorAll('.mbtn').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    mode=btn.dataset.mode;
+    document.querySelectorAll('.mbtn').forEach(b=>b.classList.remove('on'));
+    btn.classList.add('on');
+    renderGrid();
   });
-  animationId = setTimeout(tick, 1000);
-}
+});
 
-// Init
+document.getElementById('min-btn').addEventListener('click',()=>setUI('minimized'));
+document.getElementById('restore-btn').addEventListener('click',()=>setUI('expanded'));
+document.getElementById('hide-btn').addEventListener('click',()=>setUI('hidden'));
+document.getElementById('float-btn').addEventListener('click',()=>setUI('expanded'));
+
+// ── INIT ──────────────────────────────────────────────────────────────────────
 renderGrid();
 tick();
 </script>
