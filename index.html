@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>World Time</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@300;400&family=Share+Tech+Mono&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --gold: #c9a84c;
+    --gold-dim: #c9a84c44;
+    --gold-mid: #c9a84c88;
+    --face-bg: #080810;
+    --card-bg: #111120;
+    --card-bg2: #0c0c1c;
+    --page-bg: #07070f;
+    --text-main: #e8e0f8;
+    --text-muted: #7a6ea0;
+    --text-dim: #4a4060;
+    --danger: #e05555;
+    --border: #c9a84c22;
+    --border-hover: #c9a84c66;
+  }
+
+  html, body {
+    min-height: 100vh;
+    background: var(--page-bg);
+    color: var(--text-main);
+    font-family: 'Cinzel', Georgia, serif;
+  }
+
+  body {
+    padding: 2rem 1.5rem 3rem;
+    background-image:
+      radial-gradient(ellipse at 20% 20%, #1a1040 0%, transparent 50%),
+      radial-gradient(ellipse at 80% 80%, #0a0a30 0%, transparent 50%);
+  }
+
+  header {
+    text-align: center;
+    margin-bottom: 2.5rem;
+    user-select: none;
+  }
+
+  header h1 {
+    font-size: clamp(1.4rem, 3vw, 2.2rem);
+    font-weight: 300;
+    letter-spacing: 0.5em;
+    color: var(--gold);
+    text-transform: uppercase;
+  }
+
+  header p {
+    margin-top: 0.5rem;
+    font-size: 0.65rem;
+    letter-spacing: 0.25em;
+    color: var(--text-dim);
+    font-family: 'Share Tech Mono', monospace;
+  }
+
+  #clock-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+    gap: 1.25rem;
+    max-width: 1300px;
+    margin: 0 auto;
+  }
+
+  .clock-card {
+    background: linear-gradient(160deg, var(--card-bg) 0%, var(--card-bg2) 100%);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 1.25rem 1rem 1rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.6rem;
+    position: relative;
+    transition: border-color 0.25s, box-shadow 0.25s;
+    min-height: 280px;
+  }
+
+  .clock-card:hover {
+    border-color: var(--border-hover);
+    box-shadow: 0 0 24px #c9a84c0c;
+  }
+
+  .remove-btn {
+    position: absolute;
+    top: 10px; right: 10px;
+    background: none; border: none;
+    color: var(--text-dim);
+    font-size: 1.1rem;
+    line-height: 1;
+    cursor: pointer;
+    padding: 2px 6px;
+    border-radius: 4px;
+    transition: color 0.2s;
+    font-family: Arial, sans-serif;
+  }
+
+  .remove-btn:hover { color: var(--danger); }
+
+  .clock-label {
+    font-size: 0.7rem;
+    letter-spacing: 0.2em;
+    color: var(--gold);
+    text-transform: uppercase;
+    cursor: text;
+    border-bottom: 1px solid transparent;
+    padding-bottom: 2px;
+    transition: border-color 0.2s;
+    max-width: 140px;
+    text-align: center;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .clock-label:hover { border-color: var(--gold-mid); }
+
+  .label-input {
+    background: transparent;
+    border: none;
+    border-bottom: 1px solid var(--gold);
+    color: var(--text-main);
+    font-size: 0.7rem;
+    letter-spacing: 0.2em;
+    text-align: center;
+    outline: none;
+    width: 140px;
+    font-family: 'Cinzel', Georgia, serif;
+    padding-bottom: 2px;
+    text-transform: uppercase;
+  }
+
+  .digital-time {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 1.25rem;
+    color: var(--text-main);
+    letter-spacing: 0.08em;
+  }
+
+  .date-display {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.65rem;
+    color: var(--text-muted);
+    letter-spacing: 0.12em;
+  }
+
+  .tz-select {
+    background: var(--face-bg);
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    font-size: 0.65rem;
+    border-radius: 6px;
+    padding: 4px 6px;
+    width: 100%;
+    cursor: pointer;
+    font-family: 'Share Tech Mono', monospace;
+    transition: border-color 0.2s;
+    appearance: none;
+    text-align: center;
+  }
+
+  .tz-select:hover, .tz-select:focus {
+    border-color: var(--gold-mid);
+    outline: none;
+    color: var(--text-main);
+  }
+
+  #add-card {
+    border: 1px dashed var(--gold-dim);
+    border-radius: 16px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    min-height: 280px;
+    color: var(--text-dim);
+    gap: 0.5rem;
+    transition: all 0.25s;
+    user-select: none;
+  }
+
+  #add-card:hover {
+    border-color: var(--gold-mid);
+    color: var(--gold-mid);
+    background: #c9a84c06;
+  }
+
+  #add-card .plus { font-size: 2.5rem; line-height: 1; font-weight: 100; }
+  #add-card .add-label { font-size: 0.65rem; letter-spacing: 0.2em; }
+
+  .divider {
+    width: 30px;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--gold-dim), transparent);
+    margin: 2px 0;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>World Time</h1>
+  <p id="clock-count">3 of 10 clocks active</p>
+</header>
+
+<div id="clock-grid"></div>
+
+<script>
+const TIMEZONES = [
+  { label: "New York",      tz: "America/New_York" },
+  { label: "Los Angeles",   tz: "America/Los_Angeles" },
+  { label: "Chicago",       tz: "America/Chicago" },
+  { label: "Toronto",       tz: "America/Toronto" },
+  { label: "São Paulo",     tz: "America/Sao_Paulo" },
+  { label: "Buenos Aires",  tz: "America/Argentina/Buenos_Aires" },
+  { label: "Mexico City",   tz: "America/Mexico_City" },
+  { label: "London",        tz: "Europe/London" },
+  { label: "Paris",         tz: "Europe/Paris" },
+  { label: "Berlin",        tz: "Europe/Berlin" },
+  { label: "Amsterdam",     tz: "Europe/Amsterdam" },
+  { label: "Stockholm",     tz: "Europe/Stockholm" },
+  { label: "Rome",          tz: "Europe/Rome" },
+  { label: "Madrid",        tz: "Europe/Madrid" },
+  { label: "Moscow",        tz: "Europe/Moscow" },
+  { label: "Istanbul",      tz: "Europe/Istanbul" },
+  { label: "Cairo",         tz: "Africa/Cairo" },
+  { label: "Lagos",         tz: "Africa/Lagos" },
+  { label: "Johannesburg",  tz: "Africa/Johannesburg" },
+  { label: "Nairobi",       tz: "Africa/Nairobi" },
+  { label: "Dubai",         tz: "Asia/Dubai" },
+  { label: "Riyadh",        tz: "Asia/Riyadh" },
+  { label: "Mumbai",        tz: "Asia/Kolkata" },
+  { label: "Dhaka",         tz: "Asia/Dhaka" },
+  { label: "Bangkok",       tz: "Asia/Bangkok" },
+  { label: "Singapore",     tz: "Asia/Singapore" },
+  { label: "Hong Kong",     tz: "Asia/Hong_Kong" },
+  { label: "Shanghai",      tz: "Asia/Shanghai" },
+  { label: "Seoul",         tz: "Asia/Seoul" },
+  { label: "Tokyo",         tz: "Asia/Tokyo" },
+  { label: "Sydney",        tz: "Australia/Sydney" },
+  { label: "Melbourne",     tz: "Australia/Melbourne" },
+  { label: "Auckland",      tz: "Pacific/Auckland" },
+  { label: "Honolulu",      tz: "Pacific/Honolulu" },
+  { label: "UTC",           tz: "UTC" },
+];
+
+let clocks = [
+  { id: 1, tz: "America/New_York", label: "New York" },
+  { id: 2, tz: "Europe/London",    label: "London" },
+  { id: 3, tz: "Asia/Tokyo",       label: "Tokyo" },
+];
+let nextId = 4;
+let animationId = null;
+
+function getTimeInZone(tz) {
+  try {
+    const now = new Date();
+    const parts = new Intl.DateTimeFormat('en-US', {
+      timeZone: tz, hour: 'numeric', minute: 'numeric',
+      second: 'numeric', hour12: false,
+    }).formatToParts(now);
+    const get = t => parseInt(parts.find(p => p.type === t)?.value || '0');
+    let h = get('hour') % 12;
+    const m = get('minute'), s = get('second');
+    return { h, m, s };
+  } catch(e) {
+    return { h: 0, m: 0, s: 0 };
+  }
+}
+
+function buildSVG(size, tz) {
+  const cx = size / 2, cy = size / 2, r = size / 2 - 5;
+  const { h, m, s } = getTimeInZone(tz);
+  const secDeg  = s * 6;
+  const minDeg  = m * 6 + s * 0.1;
+  const hourDeg = h * 30 + m * 0.5;
+
+  function pos(deg, len) {
+    const rad = (deg - 90) * Math.PI / 180;
+    return [cx + Math.cos(rad) * len, cy + Math.sin(rad) * len];
+  }
+
+  const [hx, hy] = pos(hourDeg, r * 0.52);
+  const [mx, my] = pos(minDeg,  r * 0.75);
+  const [sx, sy] = pos(secDeg,  r * 0.82);
+
+  let markers = '';
+  for (let i = 0; i < 60; i++) {
+    const ang = (i * 6 - 90) * Math.PI / 180;
+    const major = i % 5 === 0;
+    const inner = major ? r - 13 : r - 7;
+    const outer = r - 2;
+    const sw = major ? 2 : 0.8;
+    const col = major ? '#c9a84c' : '#3a3460';
+    const x1 = cx + Math.cos(ang) * outer;
+    const y1 = cy + Math.sin(ang) * outer;
+    const x2 = cx + Math.cos(ang) * inner;
+    const y2 = cy + Math.sin(ang) * inner;
+    markers += `<line x1="${x1.toFixed(2)}" y1="${y1.toFixed(2)}" x2="${x2.toFixed(2)}" y2="${y2.toFixed(2)}" stroke="${col}" stroke-width="${sw}" stroke-linecap="round"/>`;
+  }
+
+  // 12 hour numerals — small ones
+  let nums = '';
+  const numPos = [12,3,6,9];
+  for (const n of numPos) {
+    const ang = ((n / 12) * 360 - 90) * Math.PI / 180;
+    const dist = r - 22;
+    const nx = cx + Math.cos(ang) * dist;
+    const ny = cy + Math.sin(ang) * dist;
+    nums += `<text x="${nx.toFixed(2)}" y="${ny.toFixed(2)}" text-anchor="middle" dominant-baseline="central" font-size="9" font-family="Cinzel,Georgia,serif" fill="#c9a84c88">${n}</text>`;
+  }
+
+  return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <radialGradient id="face${tz.replace(/\//g,'_')}" cx="40%" cy="35%" r="65%">
+        <stop offset="0%" stop-color="#14142a"/>
+        <stop offset="100%" stop-color="#07070f"/>
+      </radialGradient>
+    </defs>
+    <circle cx="${cx}" cy="${cy}" r="${r+4}" fill="#0a0a18" stroke="#c9a84c" stroke-width="1.5"/>
+    <circle cx="${cx}" cy="${cy}" r="${r}" fill="url(#face${tz.replace(/\//g,'_')})"/>
+    ${markers}
+    ${nums}
+    <line x1="${cx}" y1="${cy}" x2="${hx.toFixed(2)}" y2="${hy.toFixed(2)}" stroke="#e8e0f8" stroke-width="3.5" stroke-linecap="round"/>
+    <line x1="${cx}" y1="${cy}" x2="${mx.toFixed(2)}" y2="${my.toFixed(2)}" stroke="#c0b8e0" stroke-width="2.5" stroke-linecap="round"/>
+    <line x1="${cx}" y1="${cy}" x2="${sx.toFixed(2)}" y2="${sy.toFixed(2)}" stroke="#c9a84c" stroke-width="1.2" stroke-linecap="round"/>
+    <circle cx="${cx}" cy="${cy}" r="5" fill="#c9a84c"/>
+    <circle cx="${cx}" cy="${cy}" r="2.5" fill="#0d0d1a"/>
+  </svg>`;
+}
+
+function getDigital(tz) {
+  try {
+    return new Intl.DateTimeFormat('en-US', {
+      timeZone: tz, hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false,
+    }).format(new Date());
+  } catch(e) { return '--:--:--'; }
+}
+
+function getDate(tz) {
+  try {
+    return new Intl.DateTimeFormat('en-US', {
+      timeZone: tz, weekday: 'short', month: 'short', day: 'numeric',
+    }).format(new Date());
+  } catch(e) { return '---'; }
+}
+
+function tzOptions(selected) {
+  return TIMEZONES.map(t =>
+    `<option value="${t.tz}" ${t.tz === selected ? 'selected' : ''}>${t.label} · ${t.tz}</option>`
+  ).join('');
+}
+
+function renderGrid() {
+  const grid = document.getElementById('clock-grid');
+  const existing = {};
+  grid.querySelectorAll('.clock-card').forEach(el => {
+    existing[el.dataset.id] = el;
+  });
+
+  // Remove cards no longer in clocks
+  Object.keys(existing).forEach(id => {
+    if (!clocks.find(c => c.id == id)) existing[id].remove();
+  });
+
+  // Add or update cards
+  clocks.forEach((clock, idx) => {
+    let card = existing[clock.id];
+    if (!card) {
+      card = document.createElement('div');
+      card.className = 'clock-card';
+      card.dataset.id = clock.id;
+
+      card.innerHTML = `
+        <button class="remove-btn" data-id="${clock.id}" title="Remove clock">×</button>
+        <div class="clock-label" data-id="${clock.id}" title="Click to rename">${clock.label}</div>
+        <div class="divider"></div>
+        <div class="clock-svg"></div>
+        <div class="digital-time"></div>
+        <div class="date-display"></div>
+        <select class="tz-select" data-id="${clock.id}">${tzOptions(clock.tz)}</select>
+      `;
+
+      // Events
+      card.querySelector('.remove-btn').addEventListener('click', () => removeClock(clock.id));
+      card.querySelector('.clock-label').addEventListener('click', function() { startEditLabel(clock.id, this); });
+      card.querySelector('.tz-select').addEventListener('change', function() { updateTz(clock.id, this.value); });
+
+      // Insert before add card
+      const addCard = document.getElementById('add-card');
+      if (addCard) grid.insertBefore(card, addCard);
+      else grid.appendChild(card);
+    }
+
+    // Update SVG
+    card.querySelector('.clock-svg').innerHTML = buildSVG(148, clock.tz);
+    card.querySelector('.digital-time').textContent = getDigital(clock.tz);
+    card.querySelector('.date-display').textContent = getDate(clock.tz);
+
+    // Update label (if not editing)
+    const lbl = card.querySelector('.clock-label');
+    if (lbl) lbl.textContent = clock.label;
+
+    // Update remove btn visibility
+    const rmBtn = card.querySelector('.remove-btn');
+    if (rmBtn) rmBtn.style.display = clocks.length > 1 ? '' : 'none';
+  });
+
+  // Add card
+  let addCard = document.getElementById('add-card');
+  if (clocks.length < 10) {
+    if (!addCard) {
+      addCard = document.createElement('div');
+      addCard.id = 'add-card';
+      addCard.innerHTML = `<span class="plus">+</span><span class="add-label">Add Clock</span>`;
+      addCard.addEventListener('click', addClock);
+      grid.appendChild(addCard);
+    }
+  } else {
+    if (addCard) addCard.remove();
+  }
+
+  // Update count
+  document.getElementById('clock-count').textContent = `${clocks.length} of 10 clocks active`;
+}
+
+function startEditLabel(id, el) {
+  const clock = clocks.find(c => c.id === id);
+  if (!clock) return;
+  const input = document.createElement('input');
+  input.className = 'label-input';
+  input.value = clock.label;
+  el.replaceWith(input);
+  input.focus();
+  input.select();
+
+  const finish = () => {
+    const val = input.value.trim() || clock.label;
+    clock.label = val;
+    const lbl = document.createElement('div');
+    lbl.className = 'clock-label';
+    lbl.dataset.id = id;
+    lbl.title = 'Click to rename';
+    lbl.textContent = val;
+    lbl.addEventListener('click', function() { startEditLabel(id, this); });
+    input.replaceWith(lbl);
+  };
+
+  input.addEventListener('blur', finish);
+  input.addEventListener('keydown', e => { if (e.key === 'Enter') input.blur(); if (e.key === 'Escape') { input.value = clock.label; input.blur(); } });
+}
+
+function addClock() {
+  if (clocks.length >= 10) return;
+  const usedTz = new Set(clocks.map(c => c.tz));
+  const fresh = TIMEZONES.find(t => !usedTz.has(t.tz)) || TIMEZONES[0];
+  clocks.push({ id: nextId++, tz: fresh.tz, label: fresh.label });
+  renderGrid();
+}
+
+function removeClock(id) {
+  if (clocks.length <= 1) return;
+  clocks = clocks.filter(c => c.id !== id);
+  const card = document.querySelector(`.clock-card[data-id="${id}"]`);
+  if (card) card.remove();
+  renderGrid();
+}
+
+function updateTz(id, tz) {
+  const clock = clocks.find(c => c.id === id);
+  if (!clock) return;
+  const found = TIMEZONES.find(t => t.tz === tz);
+  clock.tz = tz;
+  clock.label = found ? found.label : tz;
+}
+
+function tick() {
+  clocks.forEach(clock => {
+    const card = document.querySelector(`.clock-card[data-id="${clock.id}"]`);
+    if (!card) return;
+    const svgEl = card.querySelector('.clock-svg');
+    const digitalEl = card.querySelector('.digital-time');
+    const dateEl = card.querySelector('.date-display');
+    if (svgEl) svgEl.innerHTML = buildSVG(148, clock.tz);
+    if (digitalEl) digitalEl.textContent = getDigital(clock.tz);
+    if (dateEl) dateEl.textContent = getDate(clock.tz);
+  });
+  animationId = setTimeout(tick, 1000);
+}
+
+// Init
+renderGrid();
+tick();
+</script>
+</body>
+</html>
